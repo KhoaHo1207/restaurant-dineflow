@@ -38,6 +38,18 @@ const userSchema = new Schema(
       type: Number,
       default: 0,
     },
+    passwordResetOtp: {
+      type: String,
+      default: null,
+    },
+    passwordResetOtpExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    passwordResetOtpAttempts: {
+      type: Number,
+      default: 0,
+    },
     twoFactorEnabled: {
       type: Boolean,
       default: false,
@@ -51,6 +63,9 @@ const userSchema = new Schema(
         delete ret.otp;
         delete ret.otpExpiresAt;
         delete ret.otpAttempts;
+        delete ret.passwordResetOtp;
+        delete ret.passwordResetOtpExpiresAt;
+        delete ret.passwordResetOtpAttempts;
         delete ret.twoFactorSecret;
         delete ret.twoFactorBackupCodes;
         return ret;

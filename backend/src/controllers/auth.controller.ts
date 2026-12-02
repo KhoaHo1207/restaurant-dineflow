@@ -4,6 +4,7 @@ import {
 } from "@/config/cookie.js";
 import { User } from "@/models/user.model.js";
 import { verifyOtpTemplate } from "@/templates/verify-otp.js";
+import { resetPasswordTemplate } from "@/templates/reset-password.js";
 import { sendResponse } from "@/utils/api-response.js";
 import { AppError } from "@/utils/app-error.js";
 import { asyncHandler } from "@/utils/async-handler.js";
@@ -19,9 +20,11 @@ import {
 } from "@/utils/otp.js";
 import { sendEmail } from "@/utils/send-email.js";
 import type {
+  ForgotPasswordSchema,
   LoginSchema,
   RegisterSchema,
   ResendOtpSchema,
+  ResetPasswordSchema,
   VerifyEmailSchema,
 } from "@/validators/auth.schema.js";
 import type { Request, Response } from "express";
@@ -270,3 +273,169 @@ export const resendOtp = asyncHandler(async (req: Request, res: Response) => {
 
   return sendResponse(res, { message: RESEND_MESSAGE });
 });
+
+const FORGOT_PASSWORD_MESSAGE =
+  "If an account exists, a password reset code has been sent.";
+
+export const forgotPassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { email } = req.body as ForgotPasswordSchema;
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return sendResponse(res, { message: FORGOT_PASSWORD_MESSAGE });
+    }
+
+    if (user.passwordResetOtpExpiresAt) {
+      const sentAt =
+        user.passwordResetOtpExpiresAt.getTime() -
+        OTP_EXPIRES_MINUTES * 60 * 1000;
+      const retryAt = sentAt + OTP_RESEND_COOLDOWN_SECONDS * 1000;
+
+      if (Date.now() < retryAt) {
+        throw new AppError("Please wait before requesting a new code.", 429);
+      }
+    }
+
+    const previousOtp = {
+      passwordResetOtp: user.passwordResetOtp,
+      passwordResetOtpExpiresAt: user.passwordResetOtpExpiresAt,
+      passwordResetOtpAttempts: user.passwordResetOtpAttempts ?? 0,
+    };
+    const otp = generateOtp();
+    const passwordResetOtpExpiresAt = getOtpExpiry();
+    const updated = await User.updateOne(
+      { _id: user.id },
+      {
+        $set: {
+          passwordResetOtp: otp,
+          passwordResetOtpExpiresAt,
+          passwordResetOtpAttempts: 0,
+        },
+      }
+    );
+
+    if (updated.matchedCount === 0) {
+      return sendResponse(res, { message: FORGOT_PASSWORD_MESSAGE });
+    }
+
+    const template = resetPasswordTemplate({
+      fullName: user.fullName,
+      otp,
+      expiresInMinutes: OTP_EXPIRES_MINUTES,
+    });
+
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: template.subject,
+        text: template.text,
+        html: template.html,
+      });
+    } catch (error) {
+      await User.updateOne({ _id: user.id }, { $set: previousOtp });
+      throw error;
+    }
+
+    return sendResponse(res, { message: FORGOT_PASSWORD_MESSAGE });
+  }
+);
+
+export const resetPassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { email, otp, password } = req.body as ResetPasswordSchema;
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      throw new AppError("Invalid reset code", 400);
+    }
+
+    const clearResetOtp = () =>
+      User.updateOne(
+        { _id: user.id },
+        {
+          $set: {
+            passwordResetOtp: null,
+            passwordResetOtpExpiresAt: null,
+            passwordResetOtpAttempts: 0,
+          },
+        }
+      );
+
+    if (!user.passwordResetOtp || !user.passwordResetOtpExpiresAt) {
+      throw new AppError("Invalid reset code", 400);
+    }
+
+    if ((user.passwordResetOtpAttempts ?? 0) >= OTP_MAX_ATTEMPTS) {
+      await clearResetOtp();
+      throw new AppError("Too many attempts. Request a new reset code.", 429);
+    }
+
+    if (user.passwordResetOtpExpiresAt.getTime() <= Date.now()) {
+      await clearResetOtp();
+      throw new AppError("Reset code has expired", 400);
+    }
+
+    if (!matchesOtp(user.passwordResetOtp, otp)) {
+      const attempted = await User.findOneAndUpdate(
+        { _id: user.id },
+        { $inc: { passwordResetOtpAttempts: 1 } },
+        { new: true }
+      );
+
+      if (!attempted) {
+        throw new AppError("Invalid reset code", 400);
+      }
+
+      if (attempted.passwordResetOtpAttempts >= OTP_MAX_ATTEMPTS) {
+        await clearResetOtp();
+        throw new AppError(
+          "Too many attempts. Request a new reset code.",
+          429
+        );
+      }
+
+      throw new AppError("Invalid reset code", 400);
+    }
+
+    const isSamePassword = await comparePassword(password, user.password);
+
+    if (isSamePassword) {
+      throw new AppError(
+        "New password must be different from the current password.",
+        400
+      );
+    }
+
+    const hashedPassword = await hashPassword(password);
+    const updatedUser = await User.findOneAndUpdate(
+      {
+        _id: user.id,
+        password: user.password,
+        passwordResetOtp: user.passwordResetOtp,
+        passwordResetOtpExpiresAt: { $gt: new Date() },
+      },
+      {
+        $set: {
+          password: hashedPassword,
+          emailVerified: true,
+          passwordResetOtp: null,
+          passwordResetOtpExpiresAt: null,
+          passwordResetOtpAttempts: 0,
+          otp: null,
+          otpExpiresAt: null,
+          otpAttempts: 0,
+        },
+      },
+      { new: true }
+    );
+
+    if (!updatedUser) {
+      throw new AppError("Invalid reset code", 400);
+    }
+
+    return sendResponse(res, {
+      message: "Password reset successfully",
+    });
+  }
+);

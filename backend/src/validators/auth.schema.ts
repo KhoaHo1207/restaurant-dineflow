@@ -67,3 +67,36 @@ export const resendOtpSchema = z
   .strict();
 
 export type ResendOtpSchema = z.infer<typeof resendOtpSchema>;
+
+const emailSchema = z
+  .string({ error: "Email is required" })
+  .email({ message: "Invalid email address" })
+  .trim()
+  .toLowerCase();
+
+const passwordSchema = z
+  .string({ error: "Password is required" })
+  .min(8, { message: "Password must be at least 8 characters long" })
+  .max(100, { message: "Password must be less than 100 characters long" })
+  .trim();
+
+export const forgotPasswordSchema = z
+  .object({
+    email: emailSchema,
+  })
+  .strict();
+
+export type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    email: emailSchema,
+    otp: z
+      .string({ error: "OTP is required" })
+      .trim()
+      .regex(/^\d{6}$/, { message: "OTP must be 6 digits" }),
+    password: passwordSchema,
+  })
+  .strict();
+
+export type ResetPasswordSchema = z.infer<typeof resetPasswordSchema>;
