@@ -1,0 +1,272 @@
+import {
+  ACCESS_TOKEN_COOKIE,
+  accessTokenCookieOptions,
+} from "@/config/cookie.js";
+import { User } from "@/models/user.model.js";
+import { verifyOtpTemplate } from "@/templates/verify-otp.js";
+import { sendResponse } from "@/utils/api-response.js";
+import { AppError } from "@/utils/app-error.js";
+import { asyncHandler } from "@/utils/async-handler.js";
+import { comparePassword, hashPassword } from "@/utils/bcrypt.js";
+import { generateAccessToken } from "@/utils/jwt.js";
+import {
+  generateOtp,
+  getOtpExpiry,
+  matchesOtp,
+  OTP_EXPIRES_MINUTES,
+  OTP_MAX_ATTEMPTS,
+  OTP_RESEND_COOLDOWN_SECONDS,
+} from "@/utils/otp.js";
+import { sendEmail } from "@/utils/send-email.js";
+import type {
+  LoginSchema,
+  RegisterSchema,
+  ResendOtpSchema,
+  VerifyEmailSchema,
+} from "@/validators/auth.schema.js";
+import type { Request, Response } from "express";
+
+const toPublicUser = (user: {
+  id: string;
+  fullName: string;
+  email: string;
+  avatar: string;
+  emailVerified: boolean;
+}) => ({
+  id: user.id,
+  fullName: user.fullName,
+  email: user.email,
+  avatar: user.avatar,
+  emailVerified: user.emailVerified,
+});
+
+export const register = asyncHandler(async (req: Request, res: Response) => {
+  const { fullName, email, password, avatar } = req.body as RegisterSchema;
+
+  const isUserExists = await User.findOne({ email });
+
+  if (isUserExists) {
+    throw new AppError("User already exists", 400);
+  }
+
+  const hashedPassword = await hashPassword(password);
+  const otp = generateOtp();
+  const otpExpiresAt = getOtpExpiry();
+
+  const user = await User.create({
+    fullName,
+    email,
+    password: hashedPassword,
+    avatar,
+    otp,
+    otpExpiresAt,
+  });
+
+  const template = verifyOtpTemplate({
+    fullName: user.fullName,
+    otp,
+    expiresInMinutes: OTP_EXPIRES_MINUTES,
+  });
+
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+  } catch (error) {
+    await User.deleteOne({ _id: user.id });
+    throw error;
+  }
+
+  return sendResponse(res, {
+    statusCode: 201,
+    message: "Account created. Check your email for the verification code.",
+    data: { user: toPublicUser(user) },
+  });
+});
+
+export const login = asyncHandler(async (req: Request, res: Response) => {
+  const { email, password } = req.body as LoginSchema;
+
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new AppError("Invalid email or password", 400);
+  }
+
+  const isPasswordCorrect = await comparePassword(password, user.password);
+
+  if (!isPasswordCorrect) {
+    throw new AppError("Invalid email or password", 400);
+  }
+
+  if (!user.emailVerified) {
+    throw new AppError("Email is not verified", 403);
+  }
+
+  const accessToken = generateAccessToken({
+    userId: user.id,
+    role: "customer",
+  });
+
+  res.cookie(ACCESS_TOKEN_COOKIE, accessToken, accessTokenCookieOptions);
+
+  return sendResponse(res, {
+    message: "Login successful",
+    data: {
+      token: accessToken,
+    },
+  });
+});
+
+export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
+  const { email, otp } = req.body as VerifyEmailSchema;
+
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new AppError("Invalid verification code", 400);
+  }
+
+  if (user.emailVerified) {
+    throw new AppError("Email already verified", 400);
+  }
+
+  const clearOtp = () =>
+    User.updateOne(
+      { _id: user.id },
+      { $set: { otp: null, otpExpiresAt: null, otpAttempts: 0 } }
+    );
+
+  if (!user.otp || !user.otpExpiresAt) {
+    throw new AppError("Invalid verification code", 400);
+  }
+
+  if ((user.otpAttempts ?? 0) >= OTP_MAX_ATTEMPTS) {
+    await clearOtp();
+    throw new AppError(
+      "Too many attempts. Request a new verification code.",
+      429
+    );
+  }
+
+  if (user.otpExpiresAt.getTime() <= Date.now()) {
+    await clearOtp();
+    throw new AppError("Verification code has expired", 400);
+  }
+
+  if (!matchesOtp(user.otp, otp)) {
+    const attempted = await User.findOneAndUpdate(
+      { _id: user.id, emailVerified: false },
+      { $inc: { otpAttempts: 1 } },
+      { new: true }
+    );
+
+    if (!attempted) {
+      throw new AppError("Invalid verification code", 400);
+    }
+
+    if (attempted.otpAttempts >= OTP_MAX_ATTEMPTS) {
+      await clearOtp();
+      throw new AppError(
+        "Too many attempts. Request a new verification code.",
+        429
+      );
+    }
+
+    throw new AppError("Invalid verification code", 400);
+  }
+
+  const verifiedUser = await User.findOneAndUpdate(
+    {
+      _id: user.id,
+      emailVerified: false,
+      otp: user.otp,
+      otpExpiresAt: { $gt: new Date() },
+    },
+    {
+      $set: {
+        emailVerified: true,
+        otp: null,
+        otpExpiresAt: null,
+        otpAttempts: 0,
+      },
+    },
+    { new: true }
+  );
+
+  if (!verifiedUser) {
+    throw new AppError("Invalid verification code", 400);
+  }
+
+  return sendResponse(res, {
+    message: "Email verified successfully",
+    data: { user: toPublicUser(verifiedUser) },
+  });
+});
+
+const RESEND_MESSAGE =
+  "If an account exists, a verification code has been sent.";
+
+export const resendOtp = asyncHandler(async (req: Request, res: Response) => {
+  const { email } = req.body as ResendOtpSchema;
+
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    return sendResponse(res, { message: RESEND_MESSAGE });
+  }
+
+  if (user.emailVerified) {
+    throw new AppError("Email already verified", 400);
+  }
+
+  if (user.otpExpiresAt) {
+    const sentAt =
+      user.otpExpiresAt.getTime() - OTP_EXPIRES_MINUTES * 60 * 1000;
+    const retryAt = sentAt + OTP_RESEND_COOLDOWN_SECONDS * 1000;
+
+    if (Date.now() < retryAt) {
+      throw new AppError("Please wait before requesting a new code.", 429);
+    }
+  }
+
+  const previousOtp = {
+    otp: user.otp,
+    otpExpiresAt: user.otpExpiresAt,
+    otpAttempts: user.otpAttempts ?? 0,
+  };
+  const otp = generateOtp();
+  const otpExpiresAt = getOtpExpiry();
+
+  const updated = await User.updateOne(
+    { _id: user.id, emailVerified: false },
+    { $set: { otp, otpExpiresAt, otpAttempts: 0 } }
+  );
+
+  if (updated.matchedCount === 0) {
+    throw new AppError("Email already verified", 400);
+  }
+
+  const template = verifyOtpTemplate({
+    fullName: user.fullName,
+    otp,
+    expiresInMinutes: OTP_EXPIRES_MINUTES,
+  });
+
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+  } catch (error) {
+    await User.updateOne({ _id: user.id }, { $set: previousOtp });
+    throw error;
+  }
+
+  return sendResponse(res, { message: RESEND_MESSAGE });
+});
