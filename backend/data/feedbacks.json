@@ -1,0 +1,23 @@
+{
+  "note": "Thay menuItemId bằng id thật. userId lấy từ token, không gửi trong body. Mỗi user chỉ đánh giá một món một lần. GET là public.",
+  "items": [
+    {
+      "menuItemId": "000000000000000000000011",
+      "rating": 5,
+      "comment": "Nước dùng đậm, bánh phở dai."
+    },
+    {
+      "menuItemId": "000000000000000000000012",
+      "rating": 4,
+      "comment": "Cuốn chắc tay, rau tươi."
+    },
+    {
+      "menuItemId": "000000000000000000000013",
+      "rating": 3
+    }
+  ],
+  "update": {
+    "note": "Chỉ chủ feedback được sửa. Có thể gửi rating, comment, hoặc cả hai.",
+    "body": { "comment": "Lần sau sẽ gọi lại." }
+  }
+}

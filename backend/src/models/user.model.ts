@@ -1,3 +1,4 @@
+import { documentSchemaOptions } from "@/utils/document.js";
 import { model, Schema, type InferSchemaType } from "mongoose";
 
 export const userGenders = ["male", "female", "other"] as const;

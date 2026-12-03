@@ -1,3 +1,4 @@
+import { documentSchemaOptions } from "@/utils/document.js";
 import { model, Schema, type InferSchemaType } from "mongoose";
 
 const categorySchema = new Schema(
@@ -5,30 +6,17 @@ const categorySchema = new Schema(
     name: {
       type: String,
       required: true,
+      trim: true,
+      maxlength: 100,
     },
     slug: {
       type: String,
       required: true,
       unique: true,
+      trim: true,
     },
   },
-  {
-    timestamps: true,
-    toJSON: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-    toObject: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-  }
+  documentSchemaOptions()
 );
 
 export type ICategory = InferSchemaType<typeof categorySchema>;

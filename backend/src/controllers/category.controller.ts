@@ -7,9 +7,7 @@ import { createSlug } from "@/utils/slug.js";
 import type {
   CategoryParamsSchema,
   CreateCategorySchema,
-  DeleteCategoryParamsSchema,
   GetCategoriesQuerySchema,
-  GetCategoryParamsSchema,
   UpdateCategorySchema,
 } from "@/validators/category.schema.js";
 import type { Request, Response } from "express";
@@ -161,7 +159,7 @@ export const getCategories = asyncHandler(
 );
 
 export const getCategory = asyncHandler(async (req: Request, res: Response) => {
-  const { id } = req.params as GetCategoryParamsSchema;
+  const { id } = req.params as CategoryParamsSchema;
 
   const category = await Category.findById(id).select(
     "name slug createdAt updatedAt"
@@ -180,7 +178,7 @@ export const getCategory = asyncHandler(async (req: Request, res: Response) => {
 
 export const deleteCategory = asyncHandler(
   async (req: Request, res: Response) => {
-    const { id } = req.params as DeleteCategoryParamsSchema;
+    const { id } = req.params as CategoryParamsSchema;
 
     if (!req.user) {
       throw new AppError("Authentication required", 401);

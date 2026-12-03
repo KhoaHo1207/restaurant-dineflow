@@ -11,9 +11,7 @@ import { validate } from "@/middlewares/validate.js";
 import {
   categoryParamsSchema,
   createCategorySchema,
-  deleteCategoryParamsSchema,
   getCategoriesQuerySchema,
-  getCategoryParamsSchema,
   updateCategorySchema,
 } from "@/validators/category.schema.js";
 import { Router } from "express";
@@ -46,7 +44,7 @@ categoryRouter.get(
 
 categoryRouter.get(
   "/:id",
-  validate({ params: getCategoryParamsSchema }),
+  validate({ params: categoryParamsSchema }),
   getCategory
 );
 
@@ -54,7 +52,7 @@ categoryRouter.delete(
   "/:id",
   requireAuth,
   requireRole("admin", "manager"),
-  validate({ params: deleteCategoryParamsSchema }),
+  validate({ params: categoryParamsSchema }),
   deleteCategory
 );
 export default categoryRouter;

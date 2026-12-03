@@ -1,0 +1,33 @@
+{
+  "note": "POST và PATCH cần admin hoặc manager. GET cần admin, manager, staff hoặc kitchen. section mặc định là main dining room, shape mặc định là square, status mặc định là available.",
+  "items": [
+    {
+      "name": "Bàn 1",
+      "seats": 2,
+      "section": "main dining room",
+      "shape": "square"
+    },
+    {
+      "name": "Bàn 4",
+      "seats": 4,
+      "section": "main dining room",
+      "shape": "rectangle"
+    },
+    {
+      "name": "Bàn sân",
+      "seats": 4,
+      "section": "outside",
+      "shape": "circle"
+    },
+    {
+      "name": "Bàn hiên",
+      "seats": 6,
+      "section": "terrace",
+      "shape": "rectangle"
+    }
+  ],
+  "update": {
+    "note": "Không đổi status khi bàn đang có reservation pending hoặc confirmed. Không giảm seats thấp hơn số khách của lịch đó.",
+    "body": { "seats": 6 }
+  }
+}

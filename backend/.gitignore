@@ -48,5 +48,6 @@ tmp/
 temp/
 
 # Local databases and MongoDB data
-data/
+data/*
+!data/*.json
 mongodb-data/

@@ -1,0 +1,41 @@
+{
+  "note": "Thay categoryId bằng id thật từ POST /api/v1/categories. POST cần admin hoặc manager. description là JSON.",
+  "items": [
+    {
+      "name": "Gỏi cuốn tôm thịt",
+      "description": { "text": "Gỏi cuốn, rau sống, tương đậu" },
+      "price": 45000,
+      "discount": 0,
+      "isAvailable": true,
+      "recipe": "Tôm, thịt ba chỉ, bún, rau sống",
+      "categoryId": "000000000000000000000001",
+      "aiSuggestion": "Hợp với đồ uống mát"
+    },
+    {
+      "name": "Phở bò tái",
+      "description": { "text": "Nước dùng xương, bánh phở, thịt tái" },
+      "price": 69000,
+      "discount": 10,
+      "isAvailable": true,
+      "recipe": "Xương bò, bánh phở, hành, gừng",
+      "categoryId": "000000000000000000000002"
+    },
+    {
+      "name": "Chè khúc bạch",
+      "description": { "text": "Khúc bạch, nhãn, nước đường" },
+      "price": 35000,
+      "categoryId": "000000000000000000000003"
+    },
+    {
+      "name": "Trà đào",
+      "description": { "text": "Trà đen, đào ngâm" },
+      "price": 29000,
+      "isAvailable": true,
+      "categoryId": "000000000000000000000004"
+    }
+  ],
+  "update": {
+    "note": "PATCH chỉ gửi field cần đổi.",
+    "body": { "price": 72000, "discount": 5 }
+  }
+}

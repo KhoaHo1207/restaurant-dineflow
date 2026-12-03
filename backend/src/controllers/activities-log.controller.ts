@@ -1,4 +1,4 @@
-import { ActivitiesLog } from "@/models/activities-logs.model.js";
+import { ActivitiesLog } from "@/models/activities-log.model.js";
 import { sendResponse } from "@/utils/api-response.js";
 import { asyncHandler } from "@/utils/async-handler.js";
 import type { GetActivitiesLogsQuerySchema } from "@/validators/activities-log.schema.js";

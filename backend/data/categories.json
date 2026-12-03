@@ -1,0 +1,9 @@
+{
+  "note": "POST /api/v1/categories cần admin hoặc manager. Lưu id trả về để dùng cho menu item.",
+  "items": [
+    { "name": "Khai vị" },
+    { "name": "Món chính" },
+    { "name": "Tráng miệng" },
+    { "name": "Đồ uống" }
+  ]
+}

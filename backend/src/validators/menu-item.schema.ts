@@ -1,3 +1,8 @@
+import {
+  objectIdSchema,
+  paginationQueryFields,
+  paramsIdSchema,
+} from "@/validators/common.js";
 import { z } from "zod";
 
 const optionalText = (label: string) =>
@@ -37,8 +42,6 @@ export const createMenuItemSchema = z
       .default(true),
     recipe: optionalText("Recipe"),
     categoryId: z
-      .string({ error: "Category is required" })
-      .trim()
       .regex(/^[a-fA-F0-9]{24}$/, { message: "Invalid category ID" }),
     aiSuggestion: z
       .string({ error: "AI suggestion must be a string" })
@@ -52,13 +55,7 @@ export const createMenuItemSchema = z
   .strict();
 
 export type CreateMenuItemSchema = z.infer<typeof createMenuItemSchema>;
-
-export const menuItemParamsSchema = z
-  .object({
-    id: z
-      .string({ error: "ID is required" })
-      .regex(/^[a-fA-F0-9]{24}$/, { message: "Invalid ID" }),
-  })
+export const menuItemParamsSchema = paramsIdSchema;
   .strict();
 
 export type MenuItemParamsSchema = z.infer<typeof menuItemParamsSchema>;
@@ -97,11 +94,7 @@ export const updateMenuItemSchema = z
     isAvailable: z
       .boolean({ error: "Availability must be true or false" })
       .optional(),
-    recipe: patchText("Recipe"),
-    categoryId: z
-      .string({ error: "Category must be a string" })
-      .trim()
-      .regex(/^[a-fA-F0-9]{24}$/, { message: "Invalid category ID" })
+    categoryId: objectIdSchema("category ID").optional(),
       .optional(),
     aiSuggestion: z
       .string({ error: "AI suggestion must be a string" })
@@ -121,22 +114,8 @@ export const updateMenuItemSchema = z
 export type UpdateMenuItemSchema = z.infer<typeof updateMenuItemSchema>;
 
 export const getMenuItemsQuerySchema = z
-  .object({
-    page: z.coerce
-      .number({ error: "Page must be a number" })
-      .int()
-      .min(1, { message: "Page must be at least 1" })
-      .default(1),
-    limit: z.coerce
-      .number({ error: "Limit must be a number" })
-      .int()
-      .min(1, { message: "Limit must be at least 1" })
-      .max(100, { message: "Limit must be at most 100" })
-      .default(10),
-    categoryId: z
-      .string()
-      .trim()
-      .regex(/^[a-fA-F0-9]{24}$/, { message: "Invalid category ID" })
+    ...paginationQueryFields,
+    categoryId: objectIdSchema("category ID").optional(),
       .optional(),
     isAvailable: z
       .enum(["true", "false"], {

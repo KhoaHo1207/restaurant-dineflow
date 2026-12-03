@@ -1,4 +1,5 @@
-import mongoose, { model, Schema, type InferSchemaType } from "mongoose";
+import { documentSchemaOptions } from "@/utils/document.js";
+import { model, Schema, type InferSchemaType } from "mongoose";
 
 const menuItemSchema = new Schema(
   {
@@ -9,7 +10,7 @@ const menuItemSchema = new Schema(
       trim: true,
     },
     description: {
-      type: mongoose.Schema.Types.Mixed,
+      type: Schema.Types.Mixed,
       default: null,
     },
     price: {
@@ -38,7 +39,7 @@ const menuItemSchema = new Schema(
       maxlength: 1000,
     },
     categoryId: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: Schema.Types.ObjectId,
       ref: "Category",
       required: true,
     },
@@ -48,23 +49,7 @@ const menuItemSchema = new Schema(
       maxlength: 1000,
     },
   },
-  {
-    timestamps: true,
-    toJSON: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-    toObject: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-  }
+  documentSchemaOptions()
 );
 
 export type IMenuItem = InferSchemaType<typeof menuItemSchema>;

@@ -1,4 +1,5 @@
 import { createActivitiesLog } from "@/controllers/activities-log.controller.js";
+import { Reservation } from "@/models/reservation.model.js";
 import { Table } from "@/models/table.model.js";
 import { sendResponse } from "@/utils/api-response.js";
 import { AppError } from "@/utils/app-error.js";
@@ -69,6 +70,31 @@ export const updateTable = asyncHandler(async (req: Request, res: Response) => {
 
     if (duplicatedTable) {
       throw new AppError("Table already exists", 400);
+    }
+  }
+
+  const activeReservation = await Reservation.findOne({
+    tableId: id,
+    status: { $in: ["pending", "confirmed"] },
+  });
+
+  if (
+    activeReservation &&
+    seats !== undefined &&
+    seats < activeReservation.guests
+  ) {
+    throw new AppError(
+      "Seats cannot be less than the reservation guests",
+      400
+    );
+  }
+
+  if (activeReservation && status !== undefined) {
+    const requiredStatus =
+      activeReservation.status === "pending" ? "occupied" : "reserved";
+
+    if (status !== requiredStatus) {
+      throw new AppError("Table status is controlled by its reservation", 400);
     }
   }
 
@@ -153,6 +179,15 @@ export const deleteTable = asyncHandler(async (req: Request, res: Response) => {
 
   if (!req.user) {
     throw new AppError("Authentication required", 401);
+  }
+
+  const activeReservation = await Reservation.exists({
+    tableId: id,
+    status: { $in: ["pending", "confirmed"] },
+  });
+
+  if (activeReservation) {
+    throw new AppError("Table has an active reservation", 400);
   }
 
   const table = await Table.findByIdAndDelete(id);

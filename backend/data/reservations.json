@@ -1,0 +1,35 @@
+{
+  "note": "Thay tableId bằng id bàn đang available. date phải ở tương lai. Tạo lịch thì status là pending và bàn thành occupied. Bàn occupied hoặc reserved không đặt thêm được. Customer chỉ được hủy. Admin, manager hoặc staff mới được confirmed.",
+  "items": [
+    {
+      "customerName": "Hồ Đoàn Minh Khoa",
+      "tableId": "000000000000000000000021",
+      "date": "2027-06-15T11:30:00.000Z",
+      "guests": 2
+    },
+    {
+      "customerName": "Nguyễn An",
+      "tableId": "000000000000000000000022",
+      "date": "2027-06-15T18:00:00.000Z",
+      "guests": 4
+    },
+    {
+      "customerName": "Trần Mai",
+      "tableId": "000000000000000000000023",
+      "date": "2027-06-16T12:00:00.000Z",
+      "guests": 4
+    }
+  ],
+  "confirm": {
+    "note": "PATCH bởi admin, manager hoặc staff. Bàn chuyển từ occupied sang reserved.",
+    "body": { "status": "confirmed" }
+  },
+  "cancel": {
+    "note": "Customer được gửi status cancelled. Bàn về available nếu không còn lịch pending hoặc confirmed.",
+    "body": { "status": "cancelled" }
+  },
+  "complete": {
+    "note": "Chỉ admin, manager hoặc staff.",
+    "body": { "status": "completed" }
+  }
+}

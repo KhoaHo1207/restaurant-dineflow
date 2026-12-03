@@ -1,3 +1,4 @@
+import { documentSchemaOptions } from "@/utils/document.js";
 import { model, Schema, type InferSchemaType } from "mongoose";
 
 export const tableSections = [
@@ -49,23 +50,7 @@ const tableSchema = new Schema(
       default: "available",
     },
   },
-  {
-    timestamps: true,
-    toJSON: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-    toObject: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-  }
+  documentSchemaOptions()
 );
 
 export type ITable = InferSchemaType<typeof tableSchema>;

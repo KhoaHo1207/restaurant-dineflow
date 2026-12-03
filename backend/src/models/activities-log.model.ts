@@ -1,4 +1,5 @@
-import { Schema, model, type InferSchemaType } from "mongoose";
+import { model, Schema, type InferSchemaType } from "mongoose";
+import { documentSchemaOptions } from "@/utils/document.js";
 
 const activitiesLogSchema = new Schema(
   {
@@ -10,29 +11,19 @@ const activitiesLogSchema = new Schema(
     action: {
       type: String,
       required: true,
+      trim: true,
+      maxlength: 100,
     },
     details: {
       type: String,
+      default: null,
+      maxlength: 1000,
     },
   },
-  {
-    timestamps: true,
-    toJSON: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-    toObject: {
-      transform: (doc, ret: any) => {
-        ret.id = ret._id;
-        delete ret._id;
-        delete ret.__v;
-      },
-    },
-  }
+  documentSchemaOptions()
 );
+
+activitiesLogSchema.index({ userId: 1, createdAt: -1 });
 
 export type IActivitiesLog = InferSchemaType<typeof activitiesLogSchema>;
 export const ActivitiesLog = model<IActivitiesLog>(

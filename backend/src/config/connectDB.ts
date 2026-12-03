@@ -7,7 +7,9 @@ export const connectDB = async () => {
     console.log(`MongoDB connected: ${conn.connection.host}`);
     return conn;
   } catch (error) {
-    console.log(error);
+    const message =
+      error instanceof Error ? error.message : "Database connection failed";
+    console.error(`MongoDB connection failed: ${message}`);
     process.exit(1);
   }
 };
