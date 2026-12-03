@@ -6,8 +6,8 @@ const menuItemSchema = new Schema(
     name: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
+      maxlength: 100,
     },
     description: {
       type: Schema.Types.Mixed,
@@ -51,6 +51,8 @@ const menuItemSchema = new Schema(
   },
   documentSchemaOptions()
 );
+
+menuItemSchema.index({ name: 1, categoryId: 1 }, { unique: true });
 
 export type IMenuItem = InferSchemaType<typeof menuItemSchema>;
 export const MenuItem = model<IMenuItem>("MenuItem", menuItemSchema);

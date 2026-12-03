@@ -41,8 +41,7 @@ export const createMenuItemSchema = z
       .optional()
       .default(true),
     recipe: optionalText("Recipe"),
-    categoryId: z
-      .regex(/^[a-fA-F0-9]{24}$/, { message: "Invalid category ID" }),
+    categoryId: objectIdSchema("category ID"),
     aiSuggestion: z
       .string({ error: "AI suggestion must be a string" })
       .trim()
@@ -56,7 +55,6 @@ export const createMenuItemSchema = z
 
 export type CreateMenuItemSchema = z.infer<typeof createMenuItemSchema>;
 export const menuItemParamsSchema = paramsIdSchema;
-  .strict();
 
 export type MenuItemParamsSchema = z.infer<typeof menuItemParamsSchema>;
 
@@ -94,8 +92,8 @@ export const updateMenuItemSchema = z
     isAvailable: z
       .boolean({ error: "Availability must be true or false" })
       .optional(),
+    recipe: patchText("Recipe"),
     categoryId: objectIdSchema("category ID").optional(),
-      .optional(),
     aiSuggestion: z
       .string({ error: "AI suggestion must be a string" })
       .trim()
@@ -114,9 +112,9 @@ export const updateMenuItemSchema = z
 export type UpdateMenuItemSchema = z.infer<typeof updateMenuItemSchema>;
 
 export const getMenuItemsQuerySchema = z
+  .object({
     ...paginationQueryFields,
     categoryId: objectIdSchema("category ID").optional(),
-      .optional(),
     isAvailable: z
       .enum(["true", "false"], {
         error: "Availability must be true or false",

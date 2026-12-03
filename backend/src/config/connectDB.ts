@@ -4,6 +4,9 @@ import mongoose from "mongoose";
 export const connectDB = async () => {
   try {
     const conn = await mongoose.connect(env.MONGO_URI);
+    await Promise.all(
+      Object.values(mongoose.models).map((model) => model.syncIndexes())
+    );
     console.log(`MongoDB connected: ${conn.connection.host}`);
     return conn;
   } catch (error) {

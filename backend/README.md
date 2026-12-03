@@ -28,8 +28,8 @@ Sao chép `.env.example` thành `.env` rồi điền giá trị thật. `.env` k
 | `MONGO_URI` | Chuỗi kết nối MongoDB |
 | `JWT_ACCESS_SECRET` | Bí mật access token, ít nhất 32 ký tự |
 | `JWT_ACCESS_EXPIRE` | Hạn access token, ví dụ `15m` |
-| `JWT_REFRESH_SECRET` | Bí mật refresh token, ít nhất 32 ký tự |
-| `JWT_REFRESH_EXPIRE` | Hạn refresh token, ví dụ `7d` |
+| `JWT_REFRESH_SECRET` | Bắt buộc trong môi trường, ít nhất 32 ký tự. Chưa có API refresh token |
+| `JWT_REFRESH_EXPIRE` | Hạn dự kiến cho refresh token, ví dụ `7d`. Chưa được dùng |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_SECRET`, `SMTP_FROM_EMAIL` | Máy chủ gửi OTP xác thực email và đặt lại mật khẩu |
 
 ## Response
@@ -88,7 +88,7 @@ Role gồm `admin`, `manager`, `staff`, `kitchen`, `customer`. Đăng ký tạo 
 
 - `GET /`: lọc `categoryId`, `isAvailable` bằng `true` hoặc `false`
 - `GET /:id`: kèm `averageRating`, `totalReviews` và `feedbacks`. Ba field này được tính khi đọc, không lưu trong model
-- `POST /`: bắt buộc `name`, `price`, `categoryId`. `description` là JSON. `discount` từ 0 đến 100
+- `POST /`: bắt buộc `name`, `price`, `categoryId`. `name` tối đa 100 ký tự và không trùng trong cùng category. `description` là JSON. `discount` từ 0 đến 100. Có thể gửi `image`, `recipe`, `aiSuggestion`
 - `PATCH /:id`: chỉ field được gửi
 - `DELETE /:id`
 
