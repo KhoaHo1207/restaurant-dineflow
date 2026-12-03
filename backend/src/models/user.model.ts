@@ -1,5 +1,20 @@
 import { model, Schema, type InferSchemaType } from "mongoose";
 
+export const userGenders = ["male", "female", "other"] as const;
+export type UserGender = (typeof userGenders)[number];
+
+export const userRoles = [
+  "admin",
+  "manager",
+  "staff",
+  "kitchen",
+  "customer",
+] as const;
+export type UserRole = (typeof userRoles)[number];
+
+export const userStatuses = ["active", "suspended", "deleted"] as const;
+export type UserStatus = (typeof userStatuses)[number];
+
 const userSchema = new Schema(
   {
     fullName: {
@@ -21,6 +36,42 @@ const userSchema = new Schema(
     avatar: {
       type: String,
       default: "",
+    },
+    age: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
+    gender: {
+      type: String,
+      enum: userGenders,
+      default: null,
+    },
+    role: {
+      type: String,
+      enum: userRoles,
+      default: "customer",
+    },
+    status: {
+      type: String,
+      enum: userStatuses,
+      default: "active",
+    },
+    phone: {
+      type: String,
+      default: null,
+    },
+    banned: {
+      type: Boolean,
+      default: false,
+    },
+    bannedReason: {
+      type: String,
+      default: null,
+    },
+    bannedAt: {
+      type: Date,
+      default: null,
     },
     emailVerified: {
       type: Boolean,

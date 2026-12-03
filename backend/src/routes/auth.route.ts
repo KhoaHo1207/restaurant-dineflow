@@ -1,11 +1,13 @@
 import {
   forgotPassword,
   login,
+  logout,
   register,
   resendOtp,
   resetPassword,
   verifyEmail,
 } from "@/controllers/auth.controller.js";
+import { requireAuth } from "@/middlewares/require-auth.js";
 import { validate } from "@/middlewares/validate.js";
 import {
   forgotPasswordSchema,
@@ -21,6 +23,7 @@ const authRouter = Router();
 
 authRouter.post("/register", validate({ body: registerSchema }), register);
 authRouter.post("/login", validate({ body: loginSchema }), login);
+authRouter.post("/logout", requireAuth, logout);
 authRouter.post(
   "/verify-email",
   validate({ body: verifyEmailSchema }),

@@ -29,7 +29,11 @@ export const validate =
     if (schemas.query) {
       const result = schemas.query.safeParse(req.query);
       if (result.success) {
-        req.query = result.data as Request["query"];
+        Object.defineProperty(req, "query", {
+          value: result.data,
+          writable: true,
+          configurable: true,
+        });
       } else {
         details.query = flattenError(result.error);
       }

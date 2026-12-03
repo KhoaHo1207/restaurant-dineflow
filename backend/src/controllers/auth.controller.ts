@@ -3,11 +3,12 @@ import {
   accessTokenCookieOptions,
 } from "@/config/cookie.js";
 import { User } from "@/models/user.model.js";
-import { verifyOtpTemplate } from "@/templates/verify-otp.js";
 import { resetPasswordTemplate } from "@/templates/reset-password.js";
+import { verifyOtpTemplate } from "@/templates/verify-otp.js";
 import { sendResponse } from "@/utils/api-response.js";
 import { AppError } from "@/utils/app-error.js";
 import { asyncHandler } from "@/utils/async-handler.js";
+import { createInitialAvatar } from "@/utils/avatar.js";
 import { comparePassword, hashPassword } from "@/utils/bcrypt.js";
 import { generateAccessToken } from "@/utils/jwt.js";
 import {
@@ -60,7 +61,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
     fullName,
     email,
     password: hashedPassword,
-    avatar,
+    avatar: avatar.trim() || createInitialAvatar(fullName),
     otp,
     otpExpiresAt,
   });
@@ -111,16 +112,31 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 
   const accessToken = generateAccessToken({
     userId: user.id,
-    role: "customer",
+    role: user.role || "customer",
   });
 
   res.cookie(ACCESS_TOKEN_COOKIE, accessToken, accessTokenCookieOptions);
 
   return sendResponse(res, {
+    statusCode: 200,
     message: "Login successful",
     data: {
       token: accessToken,
     },
+  });
+});
+
+export const logout = asyncHandler(async (_req: Request, res: Response) => {
+  res.clearCookie(ACCESS_TOKEN_COOKIE, {
+    httpOnly: accessTokenCookieOptions.httpOnly,
+    secure: accessTokenCookieOptions.secure,
+    sameSite: accessTokenCookieOptions.sameSite,
+    path: accessTokenCookieOptions.path,
+  });
+
+  return sendResponse(res, {
+    statusCode: 200,
+    message: "Logout successful",
   });
 });
 
@@ -205,6 +221,7 @@ export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
   }
 
   return sendResponse(res, {
+    statusCode: 200,
     message: "Email verified successfully",
     data: { user: toPublicUser(verifiedUser) },
   });
@@ -219,7 +236,7 @@ export const resendOtp = asyncHandler(async (req: Request, res: Response) => {
   const user = await User.findOne({ email });
 
   if (!user) {
-    return sendResponse(res, { message: RESEND_MESSAGE });
+    return sendResponse(res, { statusCode: 200, message: RESEND_MESSAGE });
   }
 
   if (user.emailVerified) {
@@ -271,7 +288,7 @@ export const resendOtp = asyncHandler(async (req: Request, res: Response) => {
     throw error;
   }
 
-  return sendResponse(res, { message: RESEND_MESSAGE });
+  return sendResponse(res, { statusCode: 200, message: RESEND_MESSAGE });
 });
 
 const FORGOT_PASSWORD_MESSAGE =
@@ -283,7 +300,10 @@ export const forgotPassword = asyncHandler(
     const user = await User.findOne({ email });
 
     if (!user) {
-      return sendResponse(res, { message: FORGOT_PASSWORD_MESSAGE });
+      return sendResponse(res, {
+        statusCode: 200,
+        message: FORGOT_PASSWORD_MESSAGE,
+      });
     }
 
     if (user.passwordResetOtpExpiresAt) {
@@ -316,7 +336,10 @@ export const forgotPassword = asyncHandler(
     );
 
     if (updated.matchedCount === 0) {
-      return sendResponse(res, { message: FORGOT_PASSWORD_MESSAGE });
+      return sendResponse(res, {
+        statusCode: 200,
+        message: FORGOT_PASSWORD_MESSAGE,
+      });
     }
 
     const template = resetPasswordTemplate({
@@ -337,7 +360,10 @@ export const forgotPassword = asyncHandler(
       throw error;
     }
 
-    return sendResponse(res, { message: FORGOT_PASSWORD_MESSAGE });
+    return sendResponse(res, {
+      statusCode: 200,
+      message: FORGOT_PASSWORD_MESSAGE,
+    });
   }
 );
 
@@ -389,10 +415,7 @@ export const resetPassword = asyncHandler(
 
       if (attempted.passwordResetOtpAttempts >= OTP_MAX_ATTEMPTS) {
         await clearResetOtp();
-        throw new AppError(
-          "Too many attempts. Request a new reset code.",
-          429
-        );
+        throw new AppError("Too many attempts. Request a new reset code.", 429);
       }
 
       throw new AppError("Invalid reset code", 400);
@@ -435,6 +458,7 @@ export const resetPassword = asyncHandler(
     }
 
     return sendResponse(res, {
+      statusCode: 200,
       message: "Password reset successfully",
     });
   }

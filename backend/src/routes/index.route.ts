@@ -1,6 +1,12 @@
 import type { Express } from "express";
+import activitiesLogRouter from "./activities-log.route.js";
 import authRouter from "./auth.route.js";
+import categoryRouter from "./category.route.js";
+import userRouter from "./user.route.js";
 
 export const initRoutes = (app: Express) => {
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/users", userRouter);
+  app.use("/api/v1/categories", categoryRouter);
+  app.use("/api/v1/activities-logs", activitiesLogRouter);
 };

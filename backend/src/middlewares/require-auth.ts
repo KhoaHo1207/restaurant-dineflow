@@ -1,4 +1,5 @@
 import { env } from "@/config/env.js";
+import { userRoles, type UserRole } from "@/models/user.model.js";
 import type { AuthUser } from "@/types/auth.js";
 import { AppError } from "@/utils/app-error.js";
 import type { NextFunction, Request, Response } from "express";
@@ -21,19 +22,22 @@ const readToken = (req: Request) => {
   return null;
 };
 
+const isUserRole = (value: unknown): value is UserRole =>
+  typeof value === "string" && (userRoles as readonly string[]).includes(value);
+
 const isAuthUser = (value: unknown): value is AuthUser => {
   if (typeof value !== "object" || value === null) {
     return false;
   }
 
   const payload = value as Record<string, unknown>;
-  return typeof payload.userId === "string" && typeof payload.role === "string";
+  return typeof payload.userId === "string" && isUserRole(payload.role);
 };
 
 export const requireAuth = (
   req: Request,
   _res: Response,
-  next: NextFunction,
+  next: NextFunction
 ) => {
   const token = readToken(req);
   if (!token) {

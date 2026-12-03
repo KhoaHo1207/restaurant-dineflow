@@ -1,6 +1,8 @@
+import type { UserRole } from "@/models/user.model.js";
+
 export type AuthUser = {
   userId: string;
-  role: string;
+  role: UserRole;
 };
 
 declare global {
